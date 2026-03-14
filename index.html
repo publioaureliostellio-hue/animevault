@@ -1,0 +1,803 @@
+﻿<!DOCTYPE html> 
+<html lang="it"> 
+<head> 
+<meta charset="UTF-8"/> 
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/> 
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="AnimeVault"/>
+<title>AnimeVault — アニメ保管庫</title> 
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;700;900&display=swap" rel="stylesheet"/> 
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e63946"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<style> 
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0} 
+:root{ 
+  --bg: #f4f4f6;       
+  --bg2: #ffffff;      
+  --bg3: #f9f9f9;      
+  --accent: #e63946;   
+  --accent2: #1d3557;  
+  --accent3: #ffb703;  
+  --text: #111111;     
+  --text2: #666666;    
+  --border: #e2e2e5;   
+} 
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent;overflow-x:hidden;} 
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;} 
+button{cursor:pointer;font-family:inherit;border:none;background:none;outline:none;} 
+input,textarea,select{font-family:inherit;-webkit-appearance:none} 
+input:focus,textarea:focus,select:focus{outline:none} 
+
+/* Sfondo Manga - Z-Index 0 */
+.manga-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background-image: 
+        radial-gradient(rgba(0,0,0,0.03) 15%, transparent 16%), 
+        radial-gradient(rgba(0,0,0,0.03) 15%, transparent 16%);
+    background-size: 14px 14px;
+    background-position: 0 0, 7px 7px;
+}
+.manga-sfx {
+    position: absolute;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    color: rgba(0,0,0,0.03);
+    white-space: nowrap;
+    user-select: none;
+}
+.sfx-1 { top: 8%; left: -2%; font-size: clamp(80px, 15vw, 150px); transform: rotate(-15deg); } 
+.sfx-2 { top: 35%; right: 2%; font-size: clamp(60px, 12vw, 120px); line-height: 0.85; transform: rotate(12deg); text-align: center; } 
+.sfx-3 { bottom: 8%; left: 5%; font-size: clamp(70px, 12vw, 130px); transform: rotate(-5deg); } 
+.sfx-4 { bottom: 20%; right: -5%; font-size: clamp(100px, 20vw, 200px); transform: rotate(-20deg); } 
+
+#app{max-width:900px;margin:0 auto;padding-bottom:40px;position:relative;z-index:10;} 
+
+/* Header */ 
+header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,0.02)} 
+.header-row{padding:12px 16px;display:flex;align-items:center;gap:12px} 
+
+.logo-hanko { width: 42px; height: 42px; flex-shrink: 0; cursor: pointer; }
+.logo-text{font-family:'Noto Serif JP',serif;font-size:18px;font-weight:900;color:var(--text);letter-spacing:1px;line-height:1} 
+.logo-jp{font-size:9px;color:var(--text2);letter-spacing:3px;font-weight:700} 
+.spacer{flex:1} 
+
+.icon-btn{color:var(--text2);padding:8px;font-size:20px;transition:all .2s;display:flex;align-items:center;justify-content:center;border-radius:8px;} 
+.icon-btn:hover,.icon-btn.active{color:var(--accent);background:rgba(230,57,70,0.05)}
+.add-btn{color:var(--accent);}
+.add-btn:hover,.add-btn:active{color:var(--text) !important;background:rgba(0,0,0,0.06) !important;} 
+
+/* Lang Dropdown */
+.lang-dropdown {
+    position: absolute; top: 50px; right: 0;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    display: none; flex-direction: column; padding: 6px;
+    min-width: 150px; z-index: 200;
+}
+.lang-dropdown.show { display: flex; }
+.lang-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 14px; font-weight: 700; transition: background 0.2s;
+}
+.lang-item:hover { background: var(--bg3); }
+.lang-item.active { background: var(--accent); color: #fff; }
+
+.search-wrap{padding:0 16px 12px} 
+.search-input{width:100%;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;transition:all .2s;box-shadow:inset 0 1px 3px rgba(0,0,0,0.02)} 
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(230,57,70,0.1)} 
+
+.controls{padding:0 16px 12px;border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:12px} 
+.ctrl-row{display:flex;align-items:flex-start;gap:10px;} 
+.ctrl-label{font-size:10px;font-weight:900;color:var(--text2);letter-spacing:1px;text-transform:uppercase;width:70px;flex-shrink:0;padding-top:8px;} 
+.chip-container{display:flex;flex-wrap:wrap;gap:8px;flex:1;}
+
+.tabs{display:flex;border-top:1px solid var(--border)} 
+.tab-btn{flex:1;padding:16px;text-align:center;font-weight:800;font-size:13px;color:var(--text2);border-bottom:3px solid transparent;text-transform:uppercase;letter-spacing:1px;transition:all .2s} 
+.tab-btn.active{border-bottom-color:var(--accent);color:var(--accent)} 
+
+.chip{font-size:11px;font-weight:700;padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);transition:all .2s;white-space:nowrap;} 
+.chip:hover{border-color:var(--accent);color:var(--accent)} 
+.chip.active{background:var(--text);border-color:var(--text);color:#fff;} 
+
+main{padding:20px 16px; position:relative; z-index:10;} 
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:20px} 
+
+.placeholder-card{
+    border: 2px dashed var(--border); border-radius: 12px; aspect-ratio: 2/3;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 20px; color: var(--text2); transition: all .3s;
+    background: rgba(255,255,255,0.5); width: 100%; cursor: pointer;
+} 
+.placeholder-card:hover{border-color:var(--accent);color:var(--accent);background:var(--bg2);transform:scale(1.02)} 
+.placeholder-icon{font-size:40px;margin-bottom:10px} 
+.placeholder-label{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase} 
+
+.card{background:var(--bg2);border-radius:12px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:transform 0.25s,box-shadow 0.25s;position:relative;box-shadow:0 4px 12px rgba(0,0,0,0.05)} 
+.card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(0,0,0,0.12)} 
+.card-img{aspect-ratio:2/3;background:#eee;position:relative;overflow:hidden;border-bottom:1px solid var(--border)} 
+.card-img img{width:100%;height:100%;object-fit:cover} 
+.badge{position:absolute;top:8px;left:8px;font-size:9px;font-weight:900;padding:4px 8px;border-radius:4px;z-index:1;box-shadow:0 2px 5px rgba(0,0,0,0.2)} 
+.badge-done{background:var(--text);color:#fff} 
+.badge-air{background:var(--accent);color:#fff} 
+.badge-drop{background:#e0e0e0;color:#555} 
+.badge-mal{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.95);color:var(--accent2);font-size:10px;font-weight:900;padding:4px 6px;border-radius:4px;z-index:1;border:1px solid rgba(0,0,0,0.1)} 
+.card-body{padding:12px} 
+.card-title{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)} 
+.card-jp{font-size:11px;color:var(--text2);font-family:'Noto Serif JP',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px} 
+.card-meta{font-size:11px;color:var(--text2);margin-top:6px;font-weight:700} 
+
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px} 
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.2); position:relative; z-index:2001;} 
+.modal-pad{padding:24px} 
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px} 
+.modal-title{font-family:'Noto Serif JP',serif;font-weight:900;color:var(--text);font-size:24px;line-height:1.2} 
+.close-btn{background:var(--bg);border:1px solid var(--border);border-radius:50%;width:36px;height:36px;color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s;} 
+.close-btn:hover{color:var(--text);background:var(--border)}
+
+.field{margin-bottom:16px} 
+.field label{font-size:10px;font-weight:900;color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:8px} 
+.field-input{width:100%;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;transition:all .2s} 
+.field-input:focus{border-color:var(--accent2);background:var(--bg2);box-shadow:0 0 0 4px rgba(29,53,87,0.08)} 
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px} 
+.search-row{display:flex;gap:10px;margin-bottom:20px} 
+.search-btn{padding:0 20px;background:var(--text);color:#fff;border-radius:10px;font-weight:900;font-size:14px;min-width:70px} 
+
+.meta-grid{display:grid;grid-template-columns:repeat(2, 1fr);gap:14px;margin-bottom:20px;background:var(--bg3);padding:18px;border-radius:12px;border:1px solid var(--border)} 
+.meta-item span{font-size:9px;color:var(--text2);font-weight:900;letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:4px} 
+.meta-item div{font-size:15px;font-weight:700;color:var(--text)} 
+
+.ai-translate-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #f0f0ff; color: #5c5cff; border: 1px solid #d0d0ff;
+    padding: 8px 14px; border-radius: 8px; font-size: 11px; font-weight: 900;
+    text-transform: uppercase; cursor: pointer; margin-bottom: 12px; transition: all 0.2s;
+}
+.ai-translate-btn:hover { background: #e0e0ff; transform: translateY(-2px); }
+.ai-translate-btn.loading { opacity: 0.6; cursor: wait; }
+
+.action-row{display:flex;gap:12px;margin-top:20px} 
+.btn-primary{background:var(--accent);color:#fff;font-weight:900;font-size:13px;padding:14px;border-radius:10px;width:100%;transition:all .2s;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(230,57,70,0.25)} 
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(230,57,70,0.3)}
+.btn-ghost{background:var(--bg2);color:var(--text);border:1px solid var(--border);font-weight:800;border-radius:10px;padding:12px;flex:1;box-shadow:0 2px 5px rgba(0,0,0,0.02)} 
+.btn-danger{color:#d32f2f;background:rgba(211,47,47,0.05);border:1px solid rgba(211,47,47,0.2);padding:12px 18px;border-radius:10px;font-weight:900;transition:all .2s}
+.btn-danger:hover{background:#d32f2f;color:#fff}
+
+.toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #333; color: #fff; padding: 12px 24px; border-radius: 30px;
+    font-size: 14px; font-weight: 600; z-index: 5000; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    display: none; animation: fadeIn 0.3s ease;
+}
+
+@media(max-width:400px){
+.icon-btn{padding:6px;font-size:17px;}
+.logo-text{font-size:14px;}
+.logo-jp{display:none;}
+.header-row{gap:6px;padding:10px 10px;}
+}
+@media(max-width:340px){
+.logo-text{display:none;}
+.header-row{gap:4px;}
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}} 
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}} 
+.fade-in{animation:fadeIn .25s ease} 
+.fade-up{animation:fadeUp .25s ease} 
+</style> 
+</head> 
+<body onclick="closeLangDropdown()"> 
+
+<div class="manga-bg">
+    <div class="manga-sfx sfx-1">バーン!!</div>
+    <div class="manga-sfx sfx-2">ゴ<br>ゴ<br>ゴ</div>
+    <div class="manga-sfx sfx-3">ドキドキ</div>
+    <div class="manga-sfx sfx-4">ドン!!</div>
+</div>
+
+<div id="app"></div> 
+<div id="toast" class="toast"></div>
+
+<script> 
+const KEY = 'animevault-v1'; 
+const JIKAN = 'https://api.jikan.moe/v4'; 
+const apiKey = ""; 
+
+const I18N = {
+    it: {
+        anime: "Anime", manga: "Manga", search: "Cerca... 検索", add_new: "Aggiungi", 
+        sort: "Ordina", status: "Stato", genre: "Genere", 
+        recent: "Recenti", vote: "⭐ Voto", year_asc: "Anno↑", year_desc: "Anno↓", all: "Tutti",
+        empty_search: "Nessun risultato", reset_filters: "Azzera filtri", tap_to_add: "Tocca per aggiungere",
+        edit: "Modifica", save: "SALVA — 保存", close: "CHIUDI", delete_confirm: "Eliminare?",
+        studio: "Studio", author: "Autore", year: "Anno", episodes: "Episodi", chapters: "Capitoli",
+        format: "Formato", language: "Lingua", plot: "Trama", poster: "Poster URL", link: "Link",
+        my_vote: "Il mio voto", note: "Impressioni...", stats: "Statistiche", avg_vote: "Voto Medio",
+        search_original: "Cerca titolo...", completed: "Completati", mal_score: "MAL SCORE",
+        watch: "Da vedere", playing: "In corso", done: "Completato", dropped: "Abbandonato",
+        translate: "✨ Traduci con AI", translating: "✨ Traduzione...", lang_name: "Italiano",
+        paste_json: "Incolla JSON", paste_placeholder: "Incolla qui il contenuto del file backup...", paste_import: "Importa JSON", paste_or: "oppure incolla il testo",
+        backup: "Backup e Sicurezza", export_all: "⬇ Esporta Tutto", import_replace: "Sostituisci", import_merge: "Aggiungi", danger_zone: "Zona Pericolo", clear_all: "🗑 Svuota Archivio", clear_confirm: "Sei sicuro? Eliminerai tutto!", import_success_replace: "Archivio sostituito!", import_success_merge: "Schede aggiunte!", clear_success: "Archivio svuotato.",
+        sort_studio: "Studio A-Z", sort_creator: "Autore A-Z",
+        theme: "Tema", demographic: "Demografica",
+        creatore: "Scrittore", disegnatore: "Disegnatore", director: "Regista"
+    },
+    en: {
+        anime: "Anime", manga: "Manga", search: "Search... 検索", add_new: "Add New",
+        sort: "Sort", status: "Status", genre: "Genre", 
+        recent: "Recent", vote: "⭐ Vote", year_asc: "Year↑", year_desc: "Year↓", all: "All",
+        empty_search: "No results", reset_filters: "Reset", tap_to_add: "Tap to add",
+        edit: "Edit", save: "SAVE", close: "CLOSE", delete_confirm: "Delete?",
+        studio: "Studio", author: "Author", year: "Year", episodes: "Episodes", chapters: "Chapters",
+        format: "Format", language: "Language", plot: "Plot", poster: "Poster URL", link: "Link",
+        my_vote: "Rating", note: "Notes...", stats: "Stats", avg_vote: "Avg",
+        search_original: "Search title...", completed: "Completed", mal_score: "MAL SCORE",
+        watch: "To Watch", playing: "Current", done: "Done", dropped: "Dropped",
+        translate: "✨ Translate", translating: "✨ Translating...", lang_name: "English",
+        paste_json: "Paste JSON", paste_placeholder: "Paste your backup file content here...", paste_import: "Import JSON", paste_or: "or paste the text",
+        backup: "Backup & Security", export_all: "⬇ Export All", import_replace: "Replace", import_merge: "Merge", danger_zone: "Danger Zone", clear_all: "🗑 Clear Archive", clear_confirm: "Are you sure? This will delete everything!", import_success_replace: "Archive replaced!", import_success_merge: "Cards added!", clear_success: "Archive cleared.",
+        sort_studio: "Studio A-Z", sort_creator: "Creator A-Z",
+        theme: "Theme", demographic: "Demographic",
+        creatore: "Writer", disegnatore: "Artist", director: "Director"
+    },
+    fr: {
+        anime: "Anime", manga: "Manga", search: "Chercher... 検索", add_new: "Ajouter",
+        sort: "Trier", status: "Statut", genre: "Genre",
+        recent: "Récents", vote: "⭐ Note", year_asc: "Année↑", year_desc: "Année↓", all: "Tous",
+        empty_search: "Aucun résultat", reset_filters: "Réinitialiser", tap_to_add: "Ajouter",
+        edit: "Modifier", save: "SAUVER", close: "FERMER", delete_confirm: "Supprimer?",
+        studio: "Studio", author: "Auteur", year: "Année", episodes: "Épisodes", chapters: "Chapitres",
+        format: "Format", language: "Langue", plot: "Synopsis", poster: "URL Poster", link: "Lien",
+        my_vote: "Ma Note", note: "Notes...", stats: "Stats", avg_vote: "Moyenne",
+        search_original: "Chercher...", completed: "Complétés", mal_score: "MAL SCORE",
+        watch: "À voir", playing: "En cours", done: "Fini", dropped: "Abandonné",
+        translate: "✨ Traduire avec AI", translating: "✨ Traduction...", lang_name: "Français",
+        paste_json: "Coller JSON", paste_placeholder: "Collez ici le contenu du fichier...", paste_import: "Importer JSON", paste_or: "ou collez le texte",
+        backup: "Sauvegarde", export_all: "⬇ Tout Exporter", import_replace: "Remplacer", import_merge: "Fusionner", danger_zone: "Zone Dangereuse", clear_all: "🗑 Vider Archive", clear_confirm: "Vous êtes sûr?", import_success_replace: "Archive remplacée!", import_success_merge: "Fiches ajoutées!", clear_success: "Archive vidée.",
+        sort_studio: "Studio A-Z", sort_creator: "Auteur A-Z",
+        theme: "Thème", demographic: "Démographie",
+        creatore: "Scénariste", disegnatore: "Dessinateur", director: "Réalisateur"
+    },
+    es: {
+        anime: "Anime", manga: "Manga", search: "Buscar... 検索", add_new: "Añadir",
+        sort: "Ordenar", status: "Estado", genre: "Género",
+        recent: "Recientes", vote: "⭐ Nota", year_asc: "Año↑", year_desc: "Año↓", all: "Todos",
+        empty_search: "Sin resultados", reset_filters: "Borrar", tap_to_add: "Añadir",
+        edit: "Editar", save: "GUARDAR", close: "CERRAR", delete_confirm: "¿Eliminar?",
+        studio: "Estudio", author: "Autor", year: "Año", episodes: "Episodios", chapters: "Capítulos",
+        format: "Formato", language: "Idioma", plot: "Sinopsis", poster: "Póster URL", link: "Link",
+        my_vote: "Mi Nota", note: "Notas...", stats: "Stats", avg_vote: "Media",
+        search_original: "Buscar...", completed: "Completados", mal_score: "MAL SCORE",
+        watch: "Por ver", playing: "Viendo", done: "Terminado", dropped: "Abandonado",
+        translate: "✨ Traducir con AI", translating: "✨ Traduciendo...", lang_name: "Español",
+        paste_json: "Pegar JSON", paste_placeholder: "Pega aquí el contenido del archivo...", paste_import: "Importar JSON", paste_or: "o pega el texto",
+        backup: "Copia de Seguridad", export_all: "⬇ Exportar Todo", import_replace: "Reemplazar", import_merge: "Añadir", danger_zone: "Zona Peligro", clear_all: "🗑 Vaciar Archivo", clear_confirm: "¿Estás seguro?", import_success_replace: "¡Archivo reemplazado!", import_success_merge: "¡Fichas añadidas!", clear_success: "Archivo vaciado.",
+        sort_studio: "Estudio A-Z", sort_creator: "Autor A-Z",
+        theme: "Tema", demographic: "Demografía",
+        creatore: "Guionista", disegnatore: "Dibujante", director: "Director"
+    },
+    de: {
+        anime: "Anime", manga: "Manga", search: "Suche... 検索", add_new: "Neu",
+        sort: "Sortieren", status: "Status", genre: "Genre",
+        recent: "Neueste", vote: "⭐ Bew.", year_asc: "Jahr↑", year_desc: "Jahr↓", all: "Alle",
+        empty_search: "Keine Treffer", reset_filters: "Zurücksetzen", tap_to_add: "Neu",
+        edit: "Bearbeiten", save: "SPEICHERN", close: "SCHLIESSEN", delete_confirm: "Löschen?",
+        studio: "Studio", author: "Autor", year: "Jahr", episodes: "Folgen", chapters: "Kapitel",
+        format: "Format", language: "Sprache", plot: "Handlung", poster: "Poster URL", link: "Link",
+        my_vote: "Bewertung", note: "Notizen...", stats: "Stats", avg_vote: "Schnitt",
+        search_original: "Suchen...", completed: "Fertig", mal_score: "MAL SCORE",
+        watch: "Geplant", playing: "Aktiv", done: "Beendet", dropped: "Abgebrochen",
+        translate: "✨ KI Übersetzung", translating: "✨ Übersetzung...", lang_name: "Deutsch",
+        paste_json: "JSON Einfügen", paste_placeholder: "Backup-Inhalt hier einfügen...", paste_import: "JSON importieren", paste_or: "oder Text einfügen",
+        backup: "Sicherung", export_all: "⬇ Alles Exportieren", import_replace: "Ersetzen", import_merge: "Hinzufügen", danger_zone: "Gefahrenzone", clear_all: "🗑 Archiv Leeren", clear_confirm: "Sicher?", import_success_replace: "Archiv ersetzt!", import_success_merge: "Einträge hinzugefügt!", clear_success: "Archiv geleert.",
+        sort_studio: "Studio A-Z", sort_creator: "Autor A-Z",
+        theme: "Thema", demographic: "Zielgruppe",
+        creatore: "Autor", disegnatore: "Zeichner", director: "Regisseur"
+    },
+    pt: {
+        anime: "Anime", manga: "Mangá", search: "Buscar... 検索", add_new: "Adicionar",
+        sort: "Ordenar", status: "Status", genre: "Gênero",
+        recent: "Recentes", vote: "⭐ Nota", year_asc: "Ano↑", year_desc: "Ano↓", all: "Todos",
+        empty_search: "Sem resultados", reset_filters: "Limpar", tap_to_add: "Adicionar",
+        edit: "Editar", save: "SALVAR", close: "FECHAR", delete_confirm: "Excluir?",
+        studio: "Estúdio", author: "Autor", year: "Ano", episodes: "Episódios", chapters: "Capítulos",
+        format: "Format", language: "Idioma", plot: "Sinopse", poster: "URL Poster", link: "Link",
+        my_vote: "Minha Nota", note: "Impressões...", stats: "Stats", avg_vote: "Média",
+        search_original: "Buscar...", completed: "Concluídos", mal_score: "MAL SCORE",
+        watch: "Para ver", playing: "Assistindo", done: "Concluído", dropped: "Abandonado",
+        translate: "✨ Traduzir con AI", translating: "✨ Traduzindo...", lang_name: "Português",
+        paste_json: "Colar JSON", paste_placeholder: "Cole aqui o conteúdo do arquivo...", paste_import: "Importar JSON", paste_or: "ou cole o texto",
+        backup: "Backup e Segurança", export_all: "⬇ Exportar Tudo", import_replace: "Substituir", import_merge: "Adicionar", danger_zone: "Zona de Perigo", clear_all: "🗑 Limpar Arquivo", clear_confirm: "Tem certeza?", import_success_replace: "Arquivo substituído!", import_success_merge: "Cards adicionados!", clear_success: "Arquivo limpo.",
+        sort_studio: "Estúdio A-Z", sort_creator: "Autor A-Z",
+        theme: "Tema", demographic: "Demografia",
+        creatore: "Roteirista", disegnatore: "Desenhista", director: "Diretor"
+    }
+};
+
+const LANG_FLAGS = { it: '🇮🇹', en: '🇬🇧', fr: '🇫🇷', es: '🇪🇸', de: '🇩🇪', pt: '🇵🇹' };
+const STATUS_KEYS = ['watch', 'playing', 'done', 'dropped'];
+const GENRES       = ['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Supernatural','Thriller'];
+const THEMES       = ['Mecha','Isekai','Slice of Life','Sport','Storico','Military','School','Music','Psychological'];
+const DEMOGRAPHICS = ['Shonen','Shojo','Seinen','Josei']; 
+const DATA_LANGS = ['Italiano','Giapponese','Inglese','Francese','Spagnolo','Tedesco','Portoghese'];
+const TYPES = ['TV','Film','OVA','ONA','Special'];
+
+let state = { 
+    items: loadItems(), tab: 'anime', query: '', statusFilter: 'all', genreFilter: 'all', themeFilter: 'all', demoFilter: 'all', 
+    appLang: localStorage.getItem('animevault-applang') || (()=>{ const l=(navigator.language||'it').slice(0,2).toLowerCase(); return ['it','en','fr','es','de','pt'].includes(l)?l:'en'; })(),
+    sortBy: 'insertion', showControls: false, showLang: false, modal: null, 
+    editing: null, detail: null, form: null, jikanResults: [], searching: false, translating: false
+}; 
+
+function t(key) { return I18N[state.appLang][key] || key; }
+function loadItems() { try { return JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e) { return []; } } 
+function saveItems() { try { localStorage.setItem(KEY, JSON.stringify(state.items)); } catch(e) {} } 
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); } 
+
+function emptyForm(tipo) { 
+    return { tipo, titolo:'', titolo_jp:'', studio:'', anno:'', episodi:'', stato:'watch', generi:[], temi:[], demografia:[], trama:'', poster:'', link:'', voto:0, note:'', tipo_formato:'TV', score_mal:'', lingua:'Italiano', mal_id:'', creatore:'', disegnatore:'' }; 
+} 
+
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    if(!el) return;
+    el.innerText = msg; el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+}
+
+async function translateText(text) {
+    if (!text || state.translating) return;
+    state.translating = true; render();
+    
+    const langName = t('lang_name');
+    const systemPrompt = `Sei un traduttore esperto di anime e manga. Traduci la trama fornita in ${langName}. Restituisci solo la traduzione pulita, senza commenti o introduzioni.`;
+    
+    const delays = [1000, 2000, 4000, 8000, 16000];
+    let translated = null;
+
+    for (let i = 0; i <= delays.length; i++) {
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: [{ parts: [{ text: `Traduci questa trama: ${text}` }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
+            });
+            const result = await response.json();
+            translated = result.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (translated) break;
+        } catch (e) {}
+        if (i < delays.length && !translated) await new Promise(r => setTimeout(r, delays[i]));
+    }
+
+    if (translated) {
+        const clean = translated.trim();
+        if (state.form) state.form.trama = clean;
+        if (state.detail) {
+            state.detail.trama = clean;
+            state.items = state.items.map(m => m.id === state.detail.id ? {...m, trama: clean} : m);
+            saveItems();
+        }
+        showToast("Traduzione completata!");
+    } else {
+        showToast("Errore durante la traduzione AI.");
+    }
+    state.translating = false; render();
+}
+
+function render() { 
+    const app = document.getElementById('app');
+    if(!app) return;
+    const activeEl = document.activeElement;
+    const activeId = activeEl ? activeEl.id : null;
+    let cursor = null;
+    if (activeId && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) { try { cursor = {start: activeEl.selectionStart, end: activeEl.selectionEnd}; } catch(e) {} }
+    app.innerHTML = buildApp(); 
+    if (activeId) {
+        const newEl = document.getElementById(activeId);
+        if (newEl) { newEl.focus(); if (cursor) { try { newEl.setSelectionRange(cursor.start, cursor.end); } catch(e) {} } }
+    }
+} 
+
+function buildApp() { 
+    const { tab, query, statusFilter, genreFilter, themeFilter, demoFilter, sortBy, showControls, appLang, showLang } = state; 
+    const animeN = state.items.filter(m=>m.tipo==='anime').length; 
+    const mangaN = state.items.filter(m=>m.tipo==='manga').length; 
+    
+    let filteredItems = state.items.filter(m=>{ 
+        if(m.tipo!==tab) return false; 
+        if(query && !(m.titolo||'').toLowerCase().includes(query.toLowerCase()) && !(m.studio||'').toLowerCase().includes(query.toLowerCase()) && !(m.creatore||'').toLowerCase().includes(query.toLowerCase()) && !(m.disegnatore||'').toLowerCase().includes(query.toLowerCase())) return false; 
+        if(statusFilter!=='all' && m.stato!==statusFilter) return false; 
+        if(genreFilter!=='all' && !(m.generi || []).includes(genreFilter)) return false; 
+        if(themeFilter!=='all' && !([...(m.temi||[]), ...(m.generi||[])]).includes(themeFilter)) return false; 
+        if(demoFilter!=='all' && !([...(m.demografia||[]), ...(m.generi||[])]).includes(demoFilter)) return false; 
+        return true; 
+    }); 
+    
+    filteredItems.sort((a,b)=>{ 
+        if(sortBy==='voto') return (b.voto||0)-(a.voto||0); 
+        if(sortBy==='anno_asc') return (parseInt(a.anno)||0)-(parseInt(b.anno)||0); 
+        if(sortBy==='anno_desc') return (parseInt(b.anno)||0)-(parseInt(a.anno)||0); 
+        if(sortBy==='az') return (a.titolo||'').localeCompare(b.titolo||''); 
+        if(sortBy==='za') return (b.titolo||'').localeCompare(a.titolo||''); 
+        if(sortBy==='score_mal') return (parseFloat(b.score_mal)||0)-(parseFloat(a.score_mal)||0); 
+        if(sortBy==='studio') return (a.studio||'').localeCompare(b.studio||''); 
+        if(sortBy==='creator') return (a.creatore||'').localeCompare(b.creatore||''); 
+        return 0; 
+    }); 
+    
+    const sortOpts = [['insertion',t('recent')],['az','A-Z'],['za','Z-A'],['voto',t('vote')],['score_mal',t('mal_score')],['anno_asc',t('year_asc')],['anno_desc',t('year_desc')],['studio',t('sort_studio')],['creator',t('sort_creator')]]; 
+    const statusOpts = [['all',t('all')], ...STATUS_KEYS.map(k=>[k, t(k)])]; 
+    const langOpts = ['it','en','fr','es','de','pt'];
+    
+    return ` 
+    <header> 
+        <div class="header-row"> 
+            <div class="logo-hanko" onclick="location.reload()">
+                <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="256" cy="256" r="236" fill="none" stroke="#e63946" stroke-width="18" />
+                    <text x="190" y="260" font-family="'Noto Serif JP', serif" font-size="175" font-weight="900" fill="#e63946" text-anchor="middle">動</text>
+                    <text x="325" y="410" font-family="'Noto Serif JP', serif" font-size="175" font-weight="900" fill="#e63946" text-anchor="middle">庫</text>
+                </svg>
+            </div>
+            <div><div class="logo-text">AnimeVault</div><div class="logo-jp">アニメ保管庫</div></div> 
+            <div class="spacer"></div> 
+            <button class="add-btn icon-btn" onclick="openAdd()"> 
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 
+            </button> 
+            <button class="icon-btn" onclick="openStats()">📊</button> 
+            <button class="icon-btn ${showControls?'active':''}" onclick="toggleControls()">🎛️</button> 
+
+            <button class="icon-btn" onclick="openBackup()">💾</button> 
+        </div> 
+        <div class="search-wrap"> 
+            <input class="search-input" placeholder="${t('search')}" value="${escHtml(query)}" oninput="handleSearchInput(this.value)" id="search-input"/> 
+        </div> 
+        ${showControls ? ` 
+        <div class="controls fade-up"> 
+            <div class="ctrl-row"><span class="ctrl-label">${t('sort')}</span><div class="chip-container">${sortOpts.map(([v,l])=>`<button class="chip${sortBy===v?' active':''}" onclick="setSort('${v}')">${l}</button>`).join('')}</div></div> 
+            <div class="ctrl-row"><span class="ctrl-label">${t('status')}</span><div class="chip-container">${statusOpts.map(([v,l])=>`<button class="chip${statusFilter===v?' active':''}" onclick="setStatusFilter('${v}')">${escHtml(l)}</button>`).join('')}</div></div> 
+            <div class="ctrl-row"><span class="ctrl-label">${t('genre')}</span><div class="chip-container">${[['all',t('all')],...GENRES.map(g=>[g,g])].map(([v,l])=>`<button class="chip${genreFilter===v?' active':''}" onclick="setGenreFilter('${v}')">${escHtml(l)}</button>`).join('')}</div></div>
+            <div class="ctrl-row"><span class="ctrl-label">${t('theme')}</span><div class="chip-container">${[['all',t('all')],...THEMES.map(g=>[g,g])].map(([v,l])=>`<button class="chip${themeFilter===v?' active':''}" onclick="setThemeFilter('${v}')">${escHtml(l)}</button>`).join('')}</div></div>
+            <div class="ctrl-row"><span class="ctrl-label">${t('demographic')}</span><div class="chip-container">${[['all',t('all')],...DEMOGRAPHICS.map(g=>[g,g])].map(([v,l])=>`<button class="chip${demoFilter===v?' active':''}" onclick="setDemoFilter('${v}')">${escHtml(l)}</button>`).join('')}</div></div> 
+        </div>` : ''} 
+        <div class="tabs"> 
+            <button class="tab-btn${tab==='anime'?' active':''}" onclick="setTab('anime')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:-0.15em"><rect x="3" y="7" width="30" height="20" rx="3" fill="#333"/><rect x="5" y="9" width="26" height="16" rx="1.5" fill="#fff"/><circle cx="18" cy="17" r="5" fill="#e63946"/><rect x="14" y="28" width="8" height="3" rx="1" fill="#333"/><rect x="11" y="31" width="14" height="2" rx="1" fill="#333"/></svg> ${t('anime')} ${animeN>0?`(${animeN})`:''}</button> 
+            <button class="tab-btn${tab==='manga'?' active':''}" onclick="setTab('manga')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1em" height="1em" style="vertical-align:-0.15em" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10 Q18 4 4 14 L4 54 Q18 44 32 50 Q46 44 60 54 L60 14 Q46 4 32 10 Z" fill="#fff" stroke="#222" stroke-width="2.5"/><line x1="32" y1="10" x2="32" y2="50" stroke="#222" stroke-width="2.5"/><path d="M9 15 Q17 10 27 13 L27 26 Q17 23 9 26 Z" stroke-width="1.2"/><path d="M9 30 Q17 26 27 30 L27 42 Q17 38 9 42 Z" stroke-width="1.2"/><path d="M37 13 Q41 11 45 13 L45 42 Q41 40 37 40 Z" stroke-width="1.2"/><path d="M49 14 Q53 15 55 17 L55 28 Q53 27 49 26 Z" stroke-width="1.2"/><path d="M49 31 Q53 32 55 34 L55 44 Q53 43 49 42 Z" stroke-width="1.2"/></svg> ${t('manga')} ${mangaN>0?`(${mangaN})`:''}</button> 
+        </div> 
+    </header> 
+    <main> 
+        <div class="grid">
+            ${filteredItems.map(m => buildCard(m)).join('')}
+        </div>
+        ${filteredItems.length === 0 && state.query ? `
+            <div class="empty fade-in" style="width:100%;margin-top:40px;text-align:center;">
+                <div class="empty-icon">🔍</div><h3>検索結果なし</h3><p>${t('empty_search')}</p><button class="btn-ghost" style="margin-top:10px" onclick="clearFilters()">${t('reset_filters')}</button>
+            </div>` : ''}
+        ${filteredItems.length === 0 && !state.query ? `
+            <div class="grid fade-in">
+                <div class="placeholder-card" onclick="openAdd()">
+                    <div class="placeholder-icon">${tab==='anime'?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:-0.15em"><rect x="3" y="7" width="30" height="20" rx="3" fill="#333"/><rect x="5" y="9" width="26" height="16" rx="1.5" fill="#fff"/><circle cx="18" cy="17" r="5" fill="#e63946"/><rect x="14" y="28" width="8" height="3" rx="1" fill="#333"/><rect x="11" y="31" width="14" height="2" rx="1" fill="#333"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1em" height="1em" style="vertical-align:-0.15em" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10 Q18 4 4 14 L4 54 Q18 44 32 50 Q46 44 60 54 L60 14 Q46 4 32 10 Z" fill="#fff" stroke="#222" stroke-width="2.5"/><line x1="32" y1="10" x2="32" y2="50" stroke="#222" stroke-width="2.5"/><path d="M9 15 Q17 10 27 13 L27 26 Q17 23 9 26 Z" stroke-width="1.2"/><path d="M9 30 Q17 26 27 30 L27 42 Q17 38 9 42 Z" stroke-width="1.2"/><path d="M37 13 Q41 11 45 13 L45 42 Q41 40 37 40 Z" stroke-width="1.2"/><path d="M49 14 Q53 15 55 17 L55 28 Q53 27 49 26 Z" stroke-width="1.2"/><path d="M49 31 Q53 32 55 34 L55 44 Q53 43 49 42 Z" stroke-width="1.2"/></svg>'}</div>
+                    <div class="placeholder-label">${t('add_new')}</div>
+                    <div class="placeholder-jp">${t('tap_to_add')}</div>
+                </div>
+            </div>` : ''}
+    </main> 
+    ${state.modal==='form' ? buildFormModal() : ''} 
+    ${state.modal==='detail' ? buildDetailModal() : ''} 
+    ${state.modal==='stats' ? buildStatsModal() : ''}
+    ${state.modal==='backup' ? buildBackupModal() : ''} `; 
+} 
+
+function buildCard(m){ 
+    const badge = m.stato==='done' ? `<div class="badge badge-done">✓ FINE</div>` : m.stato==='playing' ? `<div class="badge badge-air">▶ AIR</div>` : m.stato==='dropped' ? `<div class="badge badge-drop">✕ DROP</div>` : ''; 
+    const img = m.poster ? `<img src="${escHtml(m.poster)}" onerror="this.style.display='none'">` : `<div class="card-placeholder">${m.tipo==='anime'?'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:-0.15em"><rect x="3" y="7" width="30" height="20" rx="3" fill="#333"/><rect x="5" y="9" width="26" height="16" rx="1.5" fill="#fff"/><circle cx="18" cy="17" r="5" fill="#e63946"/><rect x="14" y="28" width="8" height="3" rx="1" fill="#333"/><rect x="11" y="31" width="14" height="2" rx="1" fill="#333"/></svg>':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1em" height="1em" style="vertical-align:-0.15em" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10 Q18 4 4 14 L4 54 Q18 44 32 50 Q46 44 60 54 L60 14 Q46 4 32 10 Z" fill="#fff" stroke="#222" stroke-width="2.5"/><line x1="32" y1="10" x2="32" y2="50" stroke="#222" stroke-width="2.5"/><path d="M9 15 Q17 10 27 13 L27 26 Q17 23 9 26 Z" stroke-width="1.2"/><path d="M9 30 Q17 26 27 30 L27 42 Q17 38 9 42 Z" stroke-width="1.2"/><path d="M37 13 Q41 11 45 13 L45 42 Q41 40 37 40 Z" stroke-width="1.2"/><path d="M49 14 Q53 15 55 17 L55 28 Q53 27 49 26 Z" stroke-width="1.2"/><path d="M49 31 Q53 32 55 34 L55 44 Q53 43 49 42 Z" stroke-width="1.2"/></svg>'}</div>`; 
+    return `<div class="card" onclick="openDetail('${m.id}')"><div class="card-img">${badge}${m.score_mal?`<div class="badge-mal">★${m.score_mal}</div>`:''}${img}</div><div class="card-body"><div class="card-title">${escHtml(m.titolo||'—')}</div>${m.titolo_jp?`<div class="card-jp">${escHtml(m.titolo_jp)}</div>`:''}<div class="card-meta">${m.anno||''}${m.voto>0?` • ★${m.voto}`:''}</div></div></div>`; 
+} 
+
+function buildStarsDisplay(v){ return [1,2,3,4,5].map(i=>`<span style="color:${v>=i?'var(--accent3)':'#e2e2e5'};font-size:18px">★</span>`).join(''); } 
+
+function buildFormModal(){ 
+    const f = state.form, isEdit = !!state.editing, isAnime = f.tipo==='anime'; 
+    return ` 
+    <div class="overlay fade-in" onclick="closeModal()"> 
+        <div class="modal fade-up" onclick="event.stopPropagation()"> 
+            <div class="modal-pad"> 
+                <div class="modal-header"><div><div class="modal-title">${isEdit?t('edit'):(isAnime?t('anime'):t('manga'))}</div><div class="modal-sub">${isEdit?t('edit'):t('add_new')}</div></div><button class="close-btn" onclick="closeModal()">✕</button></div> 
+                <div class="search-row"> 
+                    <input class="field-input" id="form-titolo" placeholder="${t('search_original')}" value="${escHtml(f.titolo)}" oninput="formSetText('titolo',this.value)" onkeydown="if(event.key==='Enter')searchJikan()"/> 
+                    <button class="search-btn" onclick="searchJikan()">${state.searching?'…':t('add_new')}</button> 
+                </div> 
+                ${state.jikanResults.length>0 ? `<div class="results" style="margin-bottom:16px; background:var(--bg3); border-radius:10px; border:1px solid var(--border); overflow:hidden;">${state.jikanResults.map(r=>`<div class="result-item" style="display:flex;gap:12px;padding:10px;border-bottom:1px solid var(--border);cursor:pointer;" onclick="pickResult(${r.mal_id})"><img src="${r.images?.jpg?.small_image_url||''}" style="width:45px;height:65px;object-fit:cover;border-radius:6px;"><div><div style="font-size:13px;font-weight:900;">${escHtml(r.title_english||r.title)}</div><div style="font-size:11px;color:var(--text2);margin-top:2px;">${r.type||''} • ★${r.score||''}</div></div></div>`).join('')}</div>` : ''} 
+                <div class="grid2"> 
+                    <div class="field"><label>${isAnime?t('studio'):t('author')}</label><input class="field-input" id="form-studio" value="${escHtml(f.studio)}" oninput="formSetText('studio',this.value)"></div> 
+                    <div class="field"><label>${t('year')}</label><input class="field-input" id="form-anno" value="${escHtml(f.anno)}" oninput="formSetText('anno',this.value)"></div> 
+                </div>
+                <div class="grid2">
+                    <div class="field"><label>${isAnime?t('director'):t('creatore')}</label><input class="field-input" id="form-creatore" value="${escHtml(f.creatore||'')}" oninput="formSetText('creatore',this.value)"></div>
+                    <div class="field"><label>${t('disegnatore')}</label><input class="field-input" id="form-disegnatore" value="${escHtml(f.disegnatore||'')}" oninput="formSetText('disegnatore',this.value)"></div>
+                </div> 
+                <div class="grid2"> 
+                    <div class="field"><label>${isAnime?t('episodes'):t('chapters')}</label><input class="field-input" id="form-episodi" value="${escHtml(f.episodi)}" oninput="formSetText('episodi',this.value)"></div> 
+                    <div class="field"><label>${t('format')}</label><select class="field-input" id="form-tipo_formato" onchange="formSet('tipo_formato',this.value)">${TYPES.map(t=>`<option${f.tipo_formato===t?' selected':''}>${t}</option>`).join('')}</select></div> 
+                </div> 
+                <div class="field"><label>${t('language')}</label><select class="field-input" id="form-lingua" onchange="formSet('lingua',this.value)">${DATA_LANGS.map(l=>`<option${f.lingua===l?' selected':''}>${l}</option>`).join('')}</select></div>
+                <div class="field"><label>${t('genre')}</label><div class="chip-container">${GENRES.map(g=>`<button class="chip${(f.generi||[]).includes(g)?' active':''}" onclick="toggleField('generi','${g}')">${g}</button>`).join('')}</div></div>
+                <div class="field"><label>${t('theme')}</label><div class="chip-container">${THEMES.map(g=>`<button class="chip${(f.temi||[]).includes(g)?' active':''}" onclick="toggleField('temi','${g}')">${g}</button>`).join('')}</div></div>
+                <div class="field"><label>${t('demographic')}</label><div class="chip-container">${DEMOGRAPHICS.map(g=>`<button class="chip${(f.demografia||[]).includes(g)?' active':''}" onclick="toggleField('demografia','${g}')">${g}</button>`).join('')}</div></div> 
+                <div class="field" style="margin-top:14px">
+                    <div style="display:flex; justify-content:space-between; align-items:center;"><label>${t('plot')}</label>${f.trama && state.appLang !== 'en' ? `<button class="ai-translate-btn" onclick="translateText(state.form.trama)">${state.translating?t('translating'):t('translate')}</button>` : ''}</div>
+                    <textarea class="field-input" id="form-trama" rows="4" style="resize:none;" oninput="formSetText('trama',this.value)">${escHtml(f.trama)}</textarea>
+                </div> 
+                <div class="field"><label>${t('poster')}</label><input class="field-input" id="form-poster" value="${escHtml(f.poster)}" oninput="formSetText('poster',this.value)"></div> 
+                <div class="field"><label>${t('link')}</label><input class="field-input" id="form-link" value="${escHtml(f.link)}" oninput="formSetText('link',this.value)"></div> 
+                <div class="field"><label>${t('status')}</label><div class="chip-container">${STATUS_KEYS.map(k=>`<button class="chip${f.stato===k?' active':''}" onclick="formSetStato('${k}')">${t(k)}</button>`).join('')}</div></div> 
+                ${f.stato==='done'?`<div class="rating-wrap" style="background:var(--bg3);padding:16px;border-radius:12px;margin-top:10px;"><label>${t('my_vote')}</label><div style="display:flex;gap:6px;margin-bottom:12px;">${[1,2,3,4,5].map(i=>`<span class="star" onclick="formSet('voto',${f.voto===i?i-0.5:i})" style="color:${f.voto>=i?'var(--accent3)':'#e2e2e5'};font-size:26px;cursor:pointer;">★</span>`).join('')}</div><textarea class="field-input" id="form-note" rows="2" placeholder="${t('note')}" oninput="formSetText('note',this.value)">${escHtml(f.note)}</textarea></div>`:''} 
+                <button class="btn-primary" style="margin-top:20px" onclick="saveForm()">💾 ${t('save')}</button> 
+            </div> 
+        </div> 
+    </div>`; 
+} 
+
+function buildDetailModal(){ 
+    const m = state.detail; if(!m) return ''; 
+    return `<div class="overlay fade-in" onclick="closeModal()"><div class="modal fade-up" onclick="event.stopPropagation()">
+            ${m.poster?`<div class="card-img" style="aspect-ratio:16/9;border-bottom:1px solid var(--border);border-radius:16px 16px 0 0;"><img src="${escHtml(m.poster)}"></div>`:''} 
+            <div class="modal-pad">
+                <div class="modal-header" style="margin-bottom:10px"><div>${m.titolo_jp?`<div class="card-jp" style="font-size:13px;margin-bottom:4px;color:var(--accent)">${escHtml(m.titolo_jp)}</div>`:''}<h2 style="font-size:24px;font-weight:900">${escHtml(m.titolo||'—')}</h2></div><button class="close-btn" onclick="closeModal()">✕</button></div>
+                <div class="chip-container" style="margin-bottom:20px"><span class="chip active" style="background:var(--accent2)">${m.tipo_formato}</span><span class="chip active" style="background:var(--accent)">${t(m.stato)}</span>${[...(m.generi||[]),...(m.temi||[]),...(m.demografia||[])].map(g=>`<span class="chip">${g}</span>`).join('')}</div> 
+                <div class="meta-grid">
+                    <div class="meta-item"><span>${m.tipo==='anime'?t('studio'):t('author')}</span><div>${escHtml(m.studio)}</div></div> 
+                    <div class="meta-item"><span>${t('year')}</span><div>${m.anno}</div></div> 
+                    <div class="meta-item"><span>${m.tipo==='anime'?t('episodes'):t('chapters')}</span><div>${m.episodi}</div></div> 
+                    <div class="meta-item"><span>${t('language')}</span><div>${escHtml(m.lingua)}</div></div>
+                    ${m.creatore?`<div class="meta-item"><span>${m.tipo==='anime'?t('director'):t('creatore')}</span><div>${escHtml(m.creatore)}</div></div>`:''}
+                    ${m.disegnatore?`<div class="meta-item"><span>${t('disegnatore')}</span><div>${escHtml(m.disegnatore)}</div></div>`:''} 
+                </div> 
+                ${m.score_mal?`<div class="meta-grid" style="margin-top:-10px;grid-template-columns:1fr;"><div class="meta-item"><span>${t('mal_score')}</span><div style="font-size:22px;color:var(--accent2);font-weight:900;">★ ${m.score_mal} / 10</div></div></div>`:''} 
+                ${m.voto>0?`<div style="margin-bottom:20px"><span style="font-size:10px;font-weight:900;text-transform:uppercase;display:block;margin-bottom:6px">${t('my_vote')}</span>${[1,2,3,4,5].map(i=>`<span style="color:${m.voto>=i?'var(--accent3)':'#e2e2e5'};font-size:22px">★</span>`).join('')}</div>`:''} 
+                <div style="margin-bottom:20px">
+                    ${m.trama && state.appLang !== 'en' ? `<button class="ai-translate-btn ${state.translating?'loading':''}" onclick="translateText(state.detail.trama)">${state.translating?t('translating'):t('translate')}</button>` : ''}
+                    <p style="font-size:15px;color:var(--text);line-height:1.7;">${escHtml(m.trama)}</p>
+                </div> 
+                ${m.note?`<div style="background:#fdfdfd;padding:16px;border-left:4px solid var(--text);margin-bottom:20px;font-style:italic;font-size:14px;color:#444;border:1px solid var(--border);border-left-width:4px;border-radius:0 8px 8px 0;">${escHtml(m.note)}</div>`:''} 
+                <div class="action-row">
+                    ${m.link?`<a href="${escHtml(m.link)}" target="_blank" class="btn-primary" style="flex:2;text-decoration:none;">PLAY</a>`:''} 
+                    <button class="btn-ghost" onclick="openEdit('${m.id}')">✏️ ${t('edit')}</button> 
+                    <button class="btn-danger" onclick="deleteItem('${m.id}')">✕</button> 
+                </div> 
+            </div></div></div>`; 
+} 
+
+function buildStatsModal(){ 
+    const animeN = state.items.filter(m=>m.tipo==='anime').length; 
+    const mangaN = state.items.filter(m=>m.tipo==='manga').length; 
+    const completati = state.items.filter(m=>m.stato==='done').length; 
+    const rated = state.items.filter(m=>m.voto>0); 
+    const avgVoto = rated.length>0 ? (rated.reduce((a,b)=>a+b.voto,0)/rated.length).toFixed(1) : '—'; 
+    return `<div class="overlay fade-in" onclick="closeModal()"><div class="modal fade-up" style="max-width:420px"><div class="modal-pad"> 
+                <div class="modal-header"><div><div class="modal-title">統計</div><div class="modal-sub">${t('stats')}</div></div><button class="close-btn" onclick="closeModal()">✕</button></div> 
+                <div class="meta-grid" style="grid-template-columns:1fr 1fr; text-align:center;"> 
+                    <div class="meta-item"><span>${t('anime')}</span><div style="font-size:26px;color:var(--accent);font-weight:900;">${animeN}</div></div> 
+                    <div class="meta-item"><span>${t('manga')}</span><div style="font-size:26px;color:var(--accent2);font-weight:900;">${mangaN}</div></div> 
+                    <div class="meta-item"><span>${t('completed')}</span><div style="font-size:26px;color:#2a9d8f;font-weight:900;">${completati}</div></div> 
+                    <div class="meta-item"><span>${t('avg_vote')}</span><div style="font-size:26px;color:var(--accent3);font-weight:900;">${avgVoto} ★</div></div> 
+                </div><button class="btn-primary" onclick="closeModal()">閉じる — ${t('close')}</button> 
+            </div></div></div>`; 
+} 
+
+function escHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); } 
+let searchTimeout;
+function handleSearchInput(v) { state.query = v; clearTimeout(searchTimeout); searchTimeout = setTimeout(() => render(), 250); }
+function setTab(t){ state.tab=t; render(); } 
+function setSort(v){ state.sortBy=v; render(); } 
+function setStatusFilter(v){ state.statusFilter=v; render(); } 
+function setGenreFilter(v){ state.genreFilter=v; render(); } 
+function setThemeFilter(v){ state.themeFilter=v; render(); }
+function setDemoFilter(v){ state.demoFilter=v; render(); }
+function toggleLang(e){ e.stopPropagation(); state.showLang = !state.showLang; render(); }
+function closeLangDropdown(){ if(state.showLang){ state.showLang = false; render(); } }
+function setAppLang(v){ state.appLang=v; localStorage.setItem('animevault-applang', v); state.showLang = false; render(); }
+function toggleControls(){ state.showControls=!state.showControls; render(); } 
+function clearFilters(){ state.query=''; state.statusFilter='all'; state.genreFilter='all'; state.themeFilter='all'; state.demoFilter='all'; render(); } 
+
+function openAdd(){ 
+    state.editing=null; 
+    state.form=emptyForm(state.tab); 
+    state.jikanResults=[]; 
+    state.modal='form'; 
+    render(); 
+} 
+
+function openEdit(id){ 
+    const m=state.items.find(x=>x.id===id); 
+    if(!m) return; 
+    state.editing=m; 
+    state.form={...m}; 
+    state.modal='form'; 
+    render(); 
+} 
+
+function openDetail(id){ 
+    const item = state.items.find(x=>x.id===id);
+    if(!item) return;
+    state.detail={...item}; 
+    state.modal='detail'; 
+    render(); 
+} 
+
+function openStats(){ state.modal='stats'; render(); } 
+function closeModal(){ state.modal=null; state.detail=null; state.editing=null; state.form=null; render(); } 
+function formSetText(k,v){ if(state.form) state.form[k]=v; } 
+function formSet(k,v){ if(state.form) { state.form[k]=v; render(); } } 
+function formSetStato(k){ if(state.form) { state.form.stato=k; if(k!=='done') state.form.voto=0; render(); } } 
+function toggleField(field, g){ if(state.form) { const gs=state.form[field]||[]; state.form[field]=gs.includes(g)?gs.filter(x=>x!==g):[...gs,g]; render(); } } 
+
+async function searchJikan(){ 
+    if(!state.form || !state.form.titolo) return; state.searching=true; render(); 
+    try{ const ep=state.form.tipo==='anime'?'anime':'manga'; const res=await fetch(`${JIKAN}/${ep}?q=${encodeURIComponent(state.form.titolo)}&limit=6`); const data=await res.json(); state.jikanResults=data.data||[]; } 
+    catch(e){ state.jikanResults=[]; } state.searching=false; render(); 
+} 
+
+
+// Mappa Jikan → tre array separati (generi / temi / demografia)
+const MAL_GENRE_MAP  = { 'Action':'Action','Adventure':'Adventure','Comedy':'Comedy','Drama':'Drama','Fantasy':'Fantasy','Horror':'Horror','Mystery':'Mystery','Romance':'Romance','Sci-Fi':'Sci-Fi','Science Fiction':'Sci-Fi','Supernatural':'Supernatural','Thriller':'Thriller' };
+const MAL_THEME_MAP  = { 'Mecha':'Mecha','Isekai':'Isekai','Slice of Life':'Slice of Life','Sports':'Sport','Sport':'Sport','Historical':'Storico','History':'Storico','Military':'Military','School':'School','Music':'Music','Psychological':'Psychological' };
+const MAL_DEMO_MAP   = { 'Shounen':'Shonen','Shonen':'Shonen','Shoujo':'Shojo','Shojo':'Shojo','Seinen':'Seinen','Josei':'Josei' };
+function mapFromList(arr, map) {
+    const out = [];
+    for (const g of arr) { const n = g.name||g; if (map[n] && !out.includes(map[n])) out.push(map[n]); }
+    return out;
+}
+function mapJikanAll(r) {
+    return {
+        generi:    mapFromList(r.genres||[], MAL_GENRE_MAP),
+        temi:      mapFromList(r.themes||[], MAL_THEME_MAP),
+        demografia: mapFromList(r.demographics||[], MAL_DEMO_MAP),
+    };
+}
+
+function pickResult(malId){ 
+    const r=state.jikanResults.find(x=>x.mal_id===malId), isA=state.form.tipo==='anime'; 
+    if(!r) return;
+    Object.assign(state.form, {
+        titolo: r.title_english||r.title, titolo_jp: r.title_japanese||'', 
+        studio: isA?(r.studios||[])[0]?.name||'':(r.authors||[])[0]?.name||'', 
+        anno: (isA?r.aired?.prop?.from?.year:r.published?.prop?.from?.year||'').toString(),
+        episodi: (isA?r.episodes:r.chapters||'').toString(), trama: r.synopsis||'', 
+        poster: r.images?.jpg?.large_image_url||'', score_mal: r.score?r.score.toString():'', 
+        tipo_formato: r.type||'TV', ...mapJikanAll(r),
+        mal_id: r.mal_id||'',
+        creatore: isA ? '' : ((r.authors||[]).find(a=>a.role==='Story'||a.role==='Story & Art')?.name || (r.authors||[])[0]?.name || ''),
+        disegnatore: isA ? '' : ((r.authors||[]).find(a=>a.role==='Art')?.name || '')
+    });
+    state.jikanResults=[]; render(); 
+} 
+
+function saveForm(){ 
+    if(!state.form || !state.form.titolo.trim()){ return; } 
+    if(state.editing){ state.items=state.items.map(m=>m.id===state.editing.id?{...state.form,id:m.id}:m); } 
+    else { state.items=[{...state.form,id:genId()},...state.items]; } 
+    saveItems(); closeModal(); render(); 
+} 
+
+function deleteItem(id){ if(!confirm(t('delete_confirm'))) return; state.items=state.items.filter(m=>m.id!==id); saveItems(); closeModal(); render(); } 
+
+function openBackup(){ state.modal='backup'; render(); }
+
+function exportData(){
+    const blob=new Blob([JSON.stringify(state.items,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download='animevault-backup.json'; a.click(); URL.revokeObjectURL(url);
+}
+
+function importData(mode){
+    const input=document.createElement('input');
+    input.type='file'; input.accept='.json';
+    input.onchange=e=>{
+        const file=e.target.files[0]; if(!file) return;
+        const reader=new FileReader();
+        reader.onload=ev=>{
+            try{
+                const data=JSON.parse(ev.target.result);
+                if(!Array.isArray(data)) throw new Error('invalid');
+                if(mode==='replace'){
+                    state.items=data;
+                    showToast('✅ '+t('import_success_replace'));
+                } else {
+                    const existingIds=new Set(state.items.map(m=>m.id));
+                    const newItems=data.filter(m=>!existingIds.has(m.id));
+                    state.items=[...newItems,...state.items];
+                    showToast('✅ '+t('import_success_merge')+' (+'+newItems.length+')');
+                }
+                saveItems(); closeModal(); render();
+            } catch(err){ showToast('❌ File non valido'); }
+        };
+        reader.readAsText(file);
+    };
+    input.click();
+}
+
+function importFromText(mode){
+    const ta = document.getElementById('paste-json-area');
+    if(!ta || !ta.value.trim()){ showToast('❌ Nessun testo incollato'); return; }
+    try{
+        const data = JSON.parse(ta.value.trim());
+        if(!Array.isArray(data)) throw new Error('invalid');
+        if(mode==='replace'){
+            state.items=data;
+            showToast('✅ '+t('import_success_replace'));
+        } else {
+            const existingIds=new Set(state.items.map(m=>m.id));
+            const newItems=data.filter(m=>!existingIds.has(m.id));
+            state.items=[...newItems,...state.items];
+            showToast('✅ '+t('import_success_merge')+' (+'+newItems.length+')');
+        }
+        saveItems(); closeModal(); render();
+    } catch(err){ showToast('❌ JSON non valido'); }
+}
+
+function clearArchive(){
+    if(!confirm(t('clear_confirm'))) return;
+    state.items=[]; saveItems();
+    showToast('🗑 '+t('clear_success'));
+    closeModal(); render();
+}
+
+function buildBackupModal(){
+    const count=state.items.length;
+    const animeN=state.items.filter(m=>m.tipo==='anime').length;
+    const mangaN=state.items.filter(m=>m.tipo==='manga').length;
+    return `<div class="overlay fade-in" onclick="closeModal()">
+      <div class="modal fade-up" style="max-width:400px" onclick="event.stopPropagation()">
+        <div class="modal-pad">
+          <div class="modal-header">
+            <div><div class="modal-title" style="font-size:18px">💾 ${t('backup')}</div>
+            <div class="modal-sub" style="font-size:12px;color:var(--text2);margin-top:4px">${animeN} anime · ${mangaN} manga · ${count} totali</div></div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;">
+            <div style="font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);margin-bottom:14px;">📦 ${t('backup').toUpperCase()}</div>
+            <button onclick="exportData()" style="width:100%;padding:16px;background:var(--accent3);color:#111;font-weight:900;font-size:15px;border-radius:10px;border:none;cursor:pointer;margin-bottom:10px;box-shadow:0 4px 14px rgba(255,183,3,0.35);transition:all .2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">${t('export_all')}</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <button onclick="importData('replace')" style="padding:13px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-weight:800;font-size:13px;color:var(--text);cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)'">${t('import_replace')}</button>
+              <button onclick="importData('merge')" style="padding:13px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-weight:800;font-size:13px;color:var(--text);cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)'">${t('import_merge')}</button>
+            </div>
+          </div>
+
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;">
+            <div style="font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px;">📋 ${t('paste_or').toUpperCase()}</div>
+            <textarea id="paste-json-area" class="field-input" rows="3" style="resize:none;font-size:12px;font-family:monospace;margin-bottom:10px;" placeholder="${t('paste_placeholder')}" oninput="void(0)"></textarea>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <button onclick="importFromText('replace')" style="padding:13px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-weight:800;font-size:12px;color:var(--text);cursor:pointer;">${t('import_replace')}</button>
+              <button onclick="importFromText('merge')" style="padding:13px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-weight:800;font-size:12px;color:var(--text);cursor:pointer;">${t('import_merge')}</button>
+            </div>
+          </div>
+
+          <div style="background:#fff5f5;border:1px solid rgba(230,57,70,0.25);border-radius:14px;padding:18px;">
+            <div style="font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:14px;">⚠ ${t('danger_zone').toUpperCase()}</div>
+            <button onclick="clearArchive()" style="width:100%;padding:16px;background:transparent;border:2px solid var(--accent);color:var(--accent);font-weight:900;font-size:15px;border-radius:10px;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='var(--accent)';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='var(--accent)'">${t('clear_all')}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+} 
+
+window.onload = render;
+</script> 
+<script>
+if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+        navigator.serviceWorker.register('sw.js')
+            .then(r=>console.log('SW registered'))
+            .catch(e=>console.log('SW error',e));
+    });
+}
+</script>
+</body> 
+</html>
